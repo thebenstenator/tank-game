@@ -404,7 +404,6 @@ class Game {
       this.resolveTimer = 0;
       this.ai = null;
       this.keys = {};
-      if (t.ammo(wid) <= 0) t.weapon = 'baby';
       return;
     }
     const sp = muzzleSpeed(t.power);
@@ -418,7 +417,6 @@ class Game {
     this.resolveTimer = 0;
     this.ai = null;
     this.keys = {};
-    if (t.ammo(wid) <= 0) t.weapon = 'baby';
 
     Sound.fire(w.radius / 110, m.x);
     this.shake = Math.max(this.shake, 2.5);

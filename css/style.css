@@ -216,7 +216,10 @@ select option { background: #151824; }
   border-radius: 16px;
   min-width: 0;
   white-space: nowrap;
-  transition: opacity 0.2s;
+  /* Subtle outer glow and edge in the current player's color (--turn is set on #hud). */
+  border-color: color-mix(in srgb, var(--turn, #fff) 45%, transparent);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 22px color-mix(in srgb, var(--turn, transparent) 40%, transparent);
+  transition: opacity 0.2s, box-shadow 0.5s, border-color 0.5s;
 }
 #hud.locked .hud-bar .hbtn, #hud.locked .fire-btn { opacity: 0.35; pointer-events: none; }
 

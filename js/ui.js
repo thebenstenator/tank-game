@@ -552,6 +552,7 @@ const UI = {
 
     this.set('hud-name', 'text', t.name);
     this.set('hud-swatch', '--c', t.color);
+    this.set('hud', '--turn', t.color);
     this.set('hud-health', 'text', String(Math.ceil(t.health)));
     this.set('hud-money', 'text', fmtMoney(t.money));
     this.set('hud-angle', 'text', fmtAngle(t.angle));
