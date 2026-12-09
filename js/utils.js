@@ -12,7 +12,7 @@ function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
  * but shown as degrees off vertical with a side marker, so both sides compare directly.
  * The barrel can dip ANGLE_DIP degrees below level.
  */
-const ANGLE_DIP = 10;
+const ANGLE_DIP = 20;
 function clampAngle(a) { return clamp(a, -ANGLE_DIP, 180 + ANGLE_DIP); }
 function fmtAngle(a) {
   const d = Math.round(Math.abs(90 - a));

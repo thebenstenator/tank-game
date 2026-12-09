@@ -314,6 +314,87 @@ const Sound = {
     this.noiseBurst({ dur, filter: 'bandpass', f0: 300, f1: 4000, q: 2, vol: 0.15, pan });
   },
 
+  /** A noise swell that rises in volume and pitch, ending with a hard cut (fuse hiss, inhale before a blast). */
+  swell({ dur, f0, f1, vol, q = 1.5, delay = 0, pan = 0, wet = 0.2 }) {
+    const c = this.ctx, t = c.currentTime + delay;
+    const s = c.createBufferSource();
+    s.buffer = this.noise;
+    s.loop = true;
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t);
+    f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.97);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    s.connect(f); f.connect(g);
+    this.out(g, pan, wet);
+    s.start(t, Math.random() * 1.5);
+    s.stop(t + dur + 0.05);
+  },
+
+  /**
+   * Meltdown build-up: a reactor klaxon that blares `blasts` times, a Geiger counter
+   * crackling faster and faster, and a rising core whine for the last stretch.
+   */
+  meltdownAlarm(dur, x) {
+    if (!this.ok()) return;
+    const c = this.ctx, now = c.currentTime, pan = this.panX(x);
+    const blasts = 3, gap = (dur - 0.3) / blasts;
+    for (let b = 0; b < blasts; b++) {
+      const t = now + b * gap, len = gap * 0.78;
+      // "AH-OOO-GAH": two raspy saws a fifth apart, scooping up, holding, then sagging, through a horn-like bandpass.
+      const f = c.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 1.2;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.2, t + 0.05);
+      g.gain.setValueAtTime(0.2, t + len * 0.8);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      f.connect(g);
+      this.out(g, pan, 0.35);
+      for (const mul of [1, 1.5]) {
+        const o = c.createOscillator();
+        o.type = 'sawtooth';
+        const base = 150 * mul * (1 + b * 0.06); // each blast a touch higher: it's getting worse
+        o.frequency.setValueAtTime(base * 0.7, t);
+        o.frequency.exponentialRampToValueAtTime(base, t + 0.12);
+        o.frequency.setValueAtTime(base, t + len * 0.6);
+        o.frequency.exponentialRampToValueAtTime(base * 0.8, t + len);
+        o.connect(f);
+        o.start(t); o.stop(t + len + 0.05);
+      }
+    }
+    // Geiger counter: clicks bunch up toward the blast.
+    for (let i = 0, n = 46; i < n; i++) {
+      const d = dur * Math.sqrt(i / n) + rand(-0.02, 0.02);
+      this.noiseBurst({ dur: 0.008, filter: 'highpass', f0: 2500, f1: 2500, vol: 0.13, delay: Math.max(0, d), pan, wet: 0.05 });
+    }
+    // Core whine climbing over the final second, plus an inhale right before it goes.
+    const tail = Math.min(1.1, dur);
+    this.tone({ type: 'sawtooth', f0: 120, f1: 1600, dur: tail, vol: 0.09, delay: dur - tail, pan });
+    this.swell({ dur: 0.45, f0: 400, f1: 3000, vol: 0.3, delay: dur - 0.45, pan, wet: 0.3 });
+  },
+
+  /** Big-boom build-up: a sputtering fuse and a bomb timer beeping faster and faster. */
+  fuse(dur, x) {
+    if (!this.ok()) return;
+    const pan = this.panX(x);
+    this.swell({ dur, f0: 1800, f1: 6500, vol: 0.16, q: 0.9, pan, wet: 0.1 });
+    for (let i = 0, n = 26; i < n; i++) { // fuse crackle
+      this.noiseBurst({ dur: 0.02, filter: 'bandpass', f0: rand(2500, 5000), f1: 2000, q: 3, vol: rand(0.04, 0.1), delay: rand(0, dur), pan, wet: 0.05 });
+    }
+    let t = 0, gap = 0.26, i = 0;
+    while (t < dur - 0.06) {
+      this.tone({ type: 'square', f0: 1500 + i * 45, dur: 0.05, vol: 0.07, delay: t, pan, wet: 0.15 });
+      t += gap; gap = Math.max(0.045, gap * 0.78); i++;
+    }
+    this.tone({ type: 'square', f0: 2600, dur: 0.2, vol: 0.07, delay: Math.max(0, dur - 0.2), pan, wet: 0.2 }); // final long beep
+    this.swell({ dur: 0.3, f0: 300, f1: 2200, vol: 0.25, delay: dur - 0.3, pan, wet: 0.3 }); // the inhale
+  },
+
   shield(x) { if (this.ok()) this.tone({ f0: 300, f1: 900, dur: 0.3, vol: 0.15, pan: this.panX(x), wet: 0.3 }); },
 
   /** Energy crackle when a shield soaks a hit. */

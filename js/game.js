@@ -614,6 +614,8 @@ class Game {
         if (t !== ignore && t.hitTest(x, y)) return { x, y, tank: t };
       }
       if (this.terrain.isSolid(x, y)) return { x, y, ground: true };
+      // The bottom of the world is bedrock: a shell that finds no dirt there still goes off on the floor.
+      if (y >= H - 1 && x >= 0 && x < W) return { x, y: H - 1, ground: true, floor: true };
     }
     return null;
   }
@@ -663,10 +665,10 @@ class Game {
     const w = p.w;
     const b = p.kind === 'bomblet' ? null : w.behavior;
 
-    if (b === 'roller' && hit.ground) {
+    if (b === 'roller' && hit.ground && !hit.floor) { // nothing to roll along on bare bedrock: just go off
       if (this.startRoll(p, hit)) return;
     }
-    if (b === 'burrow' && hit.ground) { this.startDig(p, hit); return; }
+    if (b === 'burrow' && hit.ground && !hit.floor) { this.startDig(p, hit); return; }
     p.dead = true;
 
     if (b === 'dirt') { this.dirtBlast(hit.x, hit.y, p.radius); return; }
@@ -813,24 +815,23 @@ class Game {
       if (f.air) {
         f.vy += GRAVITY * dt;
         const nx = f.x + f.vx * dt, ny = f.y + f.vy * dt;
-        if (nx < 0 || nx >= W || ny >= H) { f.life = 0; continue; }
-        if (T.isSolid(nx, ny)) {
+        if (nx < 0 || nx >= W) { f.life = 0; continue; }
+        if (ny >= H - 1 || T.isSolid(nx, ny)) { // dirt, or the bedrock floor
           f.air = false;
           f.x = Math.round(f.x);
-          f.y = T.surfaceY(f.x);
+          f.y = Math.min(T.surfaceY(f.x), H - 1);
         } else { f.x = nx; f.y = ny; }
         continue;
       }
-      f.y = T.surfaceY(f.x); // stays put; rides the ground down if it collapses
-      if (f.y >= H) { f.life = 0; continue; }
+      f.y = Math.min(T.surfaceY(f.x), H - 1); // stays put; rides the ground down if it collapses (bedrock at worst)
       // creep outward to a neighbouring patch of ground that isn't burning yet
       if (f.gen < 2 && f.life > 2.6) {
         f.spreadT -= dt;
         if (f.spreadT <= 0) {
           f.spreadT = srand(0.45, 0.85);
           const nx = Math.round(clamp(f.x + (simRandom() < 0.5 ? -1 : 1) * srand(5, 9), 0, W - 1));
-          const ny = T.surfaceY(nx);
-          const ok = ny < H && ny - f.y > -9 && // won't climb a cliff
+          const ny = Math.min(T.surfaceY(nx), H - 1);
+          const ok = ny - f.y > -9 && // won't climb a cliff
             this.fires.length + born.length < 80 &&
             !this.fires.some(o => !o.air && Math.abs(o.x - nx) < 4) && !born.some(o => Math.abs(o.x - nx) < 4);
           if (ok) born.push({ x: nx, y: ny, vx: 0, vy: 0, air: false, life: f.life * srand(0.5, 0.7), owner: f.owner, gen: f.gen + 1, spreadT: srand(0.3, 0.6), seed: Math.random() * 100 });
@@ -1016,7 +1017,7 @@ class Game {
     const by = k || t;
     const x = t.x, y = t.y - 6;
     const fx = weightedPick(DEATH_EFFECTS, simRandom);
-    this.floaters.push({ x, y: t.y - 44, text: fx.label, rgb: [255, 255, 255], t: 0, dur: 1.8, size: fx.id === 'meltdown' ? 18 : 14 });
+    this.floaters.push({ x, y: t.y - 44, text: fx.label, rgb: [255, 255, 255], t: 0, dur: fx.id === 'meltdown' ? 3 : fx.id === 'bigboom' ? 2.3 : 1.8, size: fx.id === 'meltdown' ? 18 : 14 });
 
     switch (fx.id) {
       case 'fizzle': // a sad pop and a lot of smoke
@@ -1032,10 +1033,23 @@ class Game {
         this.tankSparks(t, 40);
         break;
 
-      case 'bigboom':
-        this.explode(x, y, 78, 75, by);
-        this.tankSparks(t, 80);
+      case 'bigboom': { // the wreck's fuse sputters while a bomb timer beeps faster and faster, then KABOOM
+        const fuse = 1.3;
+        Sound.fuse(fuse, x);
+        for (let k = 0, n = 13; k < n; k++) { // fuse sparks spitting from the wreck, busier toward the end
+          this.schedule(fuse * Math.sqrt(k / n), () => {
+            for (let i = 0; i < 4; i++) {
+              this.spawn({ type: 'glow', x: x + rand(-4, 4), y: y - 14, vx: rand(-90, 90), vy: rand(-160, -50), life: rand(0.25, 0.5), size: rand(1.2, 2.2), g: 300, rgb: [255, rand(170, 230), 90] });
+            }
+          });
+        }
+        this.schedule(fuse, () => {
+          this.explode(x, y, 78, 75, by);
+          this.tankSparks(t, 80);
+          this.shake = Math.max(this.shake, 10);
+        });
         break;
+      }
 
       case 'shrapnel': // explodes and throws burning fragments that blow up where they land
         this.explode(x, y, 26, 30, by);
@@ -1060,14 +1074,28 @@ class Game {
         break;
       }
 
-      case 'meltdown': { // reactor charge-up, then a nuke-sized blast and a mushroom cloud
-        const charge = 0.85;
+      case 'meltdown': { // reactor alarm and charge-up, then a nuke-sized blast and a mushroom cloud
+        const charge = 2.2;
         this.explode(x, y, 12, 8, by);
         this.explosions.push({ x, y, r: 0, t: 0, dur: charge, charge: true });
-        Sound.charge(charge, x);
-        for (let i = 0; i < 30; i++) {
-          const a = rand(TAU), d = rand(40, 90), life = rand(0.4, charge);
-          this.spawn({ type: 'glow', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d / life, vy: -Math.sin(a) * d / life, life, size: 2, rgb: [255, 250, 200] });
+        Sound.meltdownAlarm(charge, x);
+        // Red warning pulses in time with the klaxon blasts.
+        for (let b = 0; b < 3; b++) {
+          this.schedule(b * (charge - 0.3) / 3 + 0.001, () => {
+            for (let i = 0; i < 26; i++) {
+              const a = i / 26 * TAU, s = rand(120, 150);
+              this.spawn({ type: 'glow', x, y: y - 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, size: 2.4, drag: 2, rgb: [255, 50, 40] });
+            }
+          });
+        }
+        // Energy streaming into the core, thickening as it nears critical.
+        for (let k = 0; k < 8; k++) {
+          this.schedule(charge * (0.3 + k * 0.08), () => {
+            for (let i = 0; i < 8 + k * 2; i++) {
+              const a = rand(TAU), d = rand(40, 90), life = rand(0.3, 0.6);
+              this.spawn({ type: 'glow', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d / life, vy: -Math.sin(a) * d / life, life, size: 2, rgb: [255, 250, 200] });
+            }
+          });
         }
         this.schedule(charge, () => {
           this.explode(x, y, 115, 100, by);
