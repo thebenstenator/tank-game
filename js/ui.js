@@ -45,6 +45,7 @@ const UI = {
     this.bindEdit('hud-power', 'power');
     this.bindOnline();
     this.bindAudio();
+    this.$('rotate-skip').onclick = () => document.body.classList.add('rotate-ok');
     this.$('setup-fs').onclick = () => this.toggleFullscreen();
     const onFs = () => {
       const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -56,6 +57,11 @@ const UI = {
     };
     document.addEventListener('fullscreenchange', onFs);
     document.addEventListener('webkitfullscreenchange', onFs);
+    // iPhone Safari has no full screen for pages (Add to Home Screen does it instead): don't show a dead button.
+    if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+      this.$('setup-fs').classList.add('hidden');
+      this.$('hud-fs').classList.add('hidden');
+    }
   },
 
   toggleFullscreen() {
@@ -66,8 +72,21 @@ const UI = {
       const req = el.requestFullscreen || el.webkitRequestFullscreen;
       if (!req) { this.toast('Full screen unavailable', 'This browser does not support it', 2000); return; }
       const p = req.call(el);
-      if (p && p.catch) p.catch(() => this.toast('Full screen was blocked', 'Try the button again', 2000));
+      if (p && p.then) {
+        p.then(() => { // on phones, hold the screen sideways while in full screen (Android only; others ignore it)
+          if (isCompact() && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        }, () => this.toast('Full screen was blocked', 'Try the button again', 2000));
+      }
     }
+  },
+
+  /** One-time tip on touch screens the first time it's your turn. */
+  maybeAimHint() {
+    if (this.aimHinted || !window.matchMedia('(pointer: coarse)').matches) return;
+    this.aimHinted = true;
+    if (loadPref('aimHint', '')) return;
+    savePref('aimHint', '1');
+    this.toast('Drag the battlefield to aim', 'Sideways: angle · Up and down: power', 4000);
   },
 
   // ------------------------------------------------------------ setup
@@ -548,7 +567,9 @@ const UI = {
     const locked = !game.humanTurn;
     this.set('hud', 'class', !inMatch || !t ? 'hidden' : locked ? 'locked' : '');
     if (locked && this.editing) this.editClose[this.editing]();
+    if (this.inMatch !== inMatch) { this.inMatch = inMatch; document.body.classList.toggle('in-match', inMatch); } // for the rotate-your-phone prompt
     if (!inMatch || !t) return;
+    if (!locked && game.state === 'aim') this.maybeAimHint();
 
     this.set('hud-name', 'text', t.name);
     this.set('hud-swatch', '--c', t.color);
@@ -685,7 +706,7 @@ const UI = {
         card.innerHTML =
           `<div class="card-top"><span class="wdot" style="--c:${e.color}"></span><span class="card-name">${e.name}</span>` +
           `<span class="owned">Owned <b>${t.inventory[id] || 0}</b></span></div>` +
-          `<p>${e.desc}</p>` +
+          `<p title="${escapeHtml(e.desc)}">${e.desc}</p>` +
           `<div class="card-foot"><span class="price">${fmtMoney(e.price)} <small>for ${e.bundle}</small></span>` +
           `<button class="btn small">Buy</button></div>`;
         const btn = card.querySelector('button');
@@ -711,7 +732,8 @@ const UI = {
     const gap = parseFloat(getComputedStyle(grid).rowGap) || 10;
     const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
     const cardH = Math.max(1, ...cards.map(c => c.offsetHeight));
-    const avail = window.innerHeight - 48 - (panel.offsetHeight - grid.offsetHeight);
+    const scr = getComputedStyle(this.$('shop'));
+    const avail = window.innerHeight - parseFloat(scr.paddingTop) - parseFloat(scr.paddingBottom) - (panel.offsetHeight - grid.offsetHeight);
     const rows = Math.max(1, Math.floor((avail + gap) / (cardH + gap)));
     const per = cols * rows;
     const pages = Math.max(1, Math.ceil(cards.length / per));

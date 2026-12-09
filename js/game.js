@@ -107,7 +107,7 @@ class Game {
     this.canvas.height = Math.round(ch * dpr);
     this.canvas.style.width = cw + 'px';
     this.canvas.style.height = ch + 'px';
-    const ah = Math.max(200, ch - HUD_RESERVE); // battlefield sits above the HUD strip
+    const ah = Math.max(150, ch - hudReserve()); // battlefield sits above the HUD strip
     const s = Math.min(cw / W, ah / H);
     this.view = { dpr, scale: s, ox: (cw - W * s) / 2, oy: (ah - H * s) / 2 };
   }

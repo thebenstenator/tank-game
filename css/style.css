@@ -20,9 +20,13 @@ html, body {
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: manipulation;   /* no double-tap zoom */
+  overscroll-behavior: none;    /* no pull-to-refresh mid-game */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
-canvas#game { position: fixed; inset: 0; display: block; }
+canvas#game { position: fixed; inset: 0; display: block; touch-action: none; }
 
 .hidden { display: none !important; }
 
@@ -73,16 +77,17 @@ button:disabled { cursor: not-allowed; opacity: 0.4; }
   position: fixed;
   inset: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 24px;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.6));
   animation: fadeIn 0.3s ease;
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-.panel { border-radius: 22px; padding: 30px 34px; width: 100%; }
+.panel { border-radius: 22px; padding: 30px 34px; width: 100%; margin-block: auto; }
 
 /* Setup */
 .setup-panel { max-width: 860px; position: relative; }
@@ -266,6 +271,7 @@ select option { background: #151824; }
 #hud-powermax { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, rgba(255, 80, 80, 0.55) 0 2px, transparent 2px 4px); }
 
 .weapon-box {
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -447,3 +453,79 @@ select option { background: #151824; }
 .standings .pn { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .standings .pn i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); box-shadow: 0 0 8px var(--c); }
 .standings .dead { opacity: 0.55; }
+
+/* ---------- Rotate prompt (phones held upright, during a match) ---------- */
+.rotate { display: none; }
+@media (orientation: portrait) and (max-width: 760px) {
+  body.in-match:not(.rotate-ok) .rotate {
+    display: flex; position: fixed; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    padding: 24px; text-align: center; background: rgba(6, 7, 12, 0.94);
+  }
+}
+.rotate-icon { font-size: 54px; animation: rotateHint 2.4s ease-in-out infinite; }
+@keyframes rotateHint { 0%, 30% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+.rotate-title { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 24px; }
+.rotate-sub { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+
+/* ---------- Phones and small screens (keep the query in sync with COMPACT_MQ in config.js) ---------- */
+@media (max-height: 520px), (max-width: 760px) {
+  .screen { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  .panel { padding: 16px 16px; border-radius: 16px; }
+  .setup-panel { padding-top: 56px; }
+  .brand { margin-bottom: 14px; }
+  .brand h1 { font-size: 34px; margin: 6px 0 2px; }
+  .mode-tabs { margin-bottom: 12px; }
+  .mode-tabs button { padding: 7px 12px; }
+  .setup-cols { gap: 16px; margin-bottom: 10px; }
+  .ptype { width: 120px; }
+  .ptag { width: 110px; }
+
+  .shop-head { margin-bottom: 8px; align-items: center; }
+  .shop-head .eyebrow { display: none; }
+  .shop-head h2 { margin: 0; }
+  .card-top { gap: 6px; }
+  .card-foot .btn { padding: 5px 12px; font-size: 13px; }
+  .price { font-size: 15px; }
+  .shop-head h2 { font-size: 22px; }
+  .cash { font-size: 22px; }
+  .shop-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .card { padding: 8px 10px; gap: 4px; border-radius: 10px; }
+  .card p { font-size: 11.5px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .shop-panel { padding-top: 10px; padding-bottom: 10px; }
+  .shop-foot { margin-top: 6px; gap: 8px; }
+  .shop-foot .btn.primary { padding: 7px 14px; }
+  .pager { gap: 8px; padding: 4px 6px; }
+  .pager .btn { padding: 4px 14px; }
+
+  .toast-title { font-size: 22px; }
+  .toast-sub { font-size: 12px; }
+  .banner { top: max(8px, env(safe-area-inset-top)); font-size: 13px; padding: 4px 12px; }
+
+  /* HUD: one short row with thumb-sized buttons; the menu buttons float in the top-right corner (always sky). */
+  #hud .hud-strip {
+    height: 54px; gap: 6px;
+    padding: 0 max(6px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  }
+  .hud-bar { gap: 8px; padding: 4px 6px; border-radius: 12px; }
+  .hud-player > div, .hud-sep, .hud-label, .hud-help { display: none; }
+  .hud-player { min-width: 0; }
+  .swatch { width: 7px; height: 30px; }
+  .hud-ctrl { gap: 3px; }
+  .hbtn { width: 36px; height: 36px; font-size: 15px; border-radius: 9px; }
+  .hud-val { font-size: 18px; min-width: 44px; }
+  #hud-angle { min-width: 60px; }
+  .hud-edit { font-size: 18px; width: 52px; }
+  .power-bar { width: 50px; height: 3px; }
+  .hud-bar [data-act="prev"], .hud-bar [data-act="next"].hbtn { display: none; }
+  .weapon-box { min-width: 0; width: 118px; height: 36px; padding: 0 8px; font-size: 13px; gap: 6px; }
+  #hud-weapon { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .wind { font-size: 16px; min-width: 0; height: 36px; gap: 4px; }
+  .shield-btn { height: 36px; padding: 0 8px; font-size: 13px; }
+  .fire-btn { height: 40px; padding: 0 14px; font-size: 16px; border-radius: 10px; }
+  .hud-corner {
+    position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+    padding: 4px; gap: 4px; border-radius: 10px;
+  }
+  .hud-corner .hbtn.small { width: 34px; height: 34px; padding: 0; }
+  #hud-round { display: none; }
+}

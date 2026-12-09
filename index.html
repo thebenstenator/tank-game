@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <!-- Added to the home screen, it opens full screen (the only way to get that on iPhone). -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#06070c">
   <title>Howitzer Hills</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,7 +54,7 @@
         <div class="hud-label">Weapon</div>
         <div class="hud-ctrl">
           <button class="hbtn" data-act="prev" title="Previous weapon (Q)">‹</button>
-          <div class="weapon-box"><span class="wdot" id="hud-wdot"></span><span id="hud-weapon">Baby Missile</span><span class="wcount" id="hud-wcount">∞</span></div>
+          <div class="weapon-box" data-act="next" title="Next weapon (Tab / E)"><span class="wdot" id="hud-wdot"></span><span id="hud-weapon">Baby Missile</span><span class="wcount" id="hud-wcount">∞</span></div>
           <button class="hbtn" data-act="next" title="Next weapon (Tab / E)">›</button>
         </div>
       </div>
@@ -68,7 +73,7 @@
       <button class="hbtn small" data-act="menu" title="Quit to menu">☰</button>
     </div>
     </div>
-    <div class="hud-help">←/→ angle · ↑/↓ power · <b>Shift</b> = fine · PgUp/PgDn ±100 · Tab weapon · S shield · Space fire · F full screen · M mute</div>
+    <div class="hud-help">←/→ angle · ↑/↓ power · <b>Shift</b> = fine · PgUp/PgDn ±100 · Tab weapon · S shield · Space fire · F full screen · M mute · or drag the battlefield to aim</div>
   </div>
 
   <div id="banner" class="banner"></div>
@@ -187,6 +192,14 @@
       <table class="standings" id="ro-table"></table>
       <button id="ro-next" class="btn primary"></button>
     </div>
+  </div>
+
+  <!-- Phones held upright: the battlefield is far too small that way -->
+  <div id="rotate" class="rotate">
+    <div class="rotate-icon">📱</div>
+    <div class="rotate-title">Turn your phone sideways</div>
+    <div class="rotate-sub">The battlefield needs the width</div>
+    <button class="btn small" id="rotate-skip">Play upright anyway</button>
   </div>
 
   <!-- Audio settings: opened from the title screen and the in-game HUD -->

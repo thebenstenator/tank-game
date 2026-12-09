@@ -3,10 +3,14 @@
 // Logical world size. Height is fixed; width follows the window's aspect ratio
 // (set at the start of each round) so the battlefield fills the screen.
 const WORLD_H = 960;
-const HUD_RESERVE = 104;  // CSS px kept clear at the bottom for the HUD strip
+// Phones and other small screens get a compact one-row HUD (keep in sync with the CSS media query).
+const COMPACT_MQ = '(max-height: 520px), (max-width: 760px)';
+const isCompact = () => window.matchMedia(COMPACT_MQ).matches;
+/** CSS px kept clear at the bottom for the HUD strip. */
+function hudReserve() { return isCompact() ? 54 : 104; }
 let W = 1280, H = 720;
 function fitWorldToWindow() {
-  const aspect = clamp(window.innerWidth / Math.max(1, window.innerHeight - HUD_RESERVE), 1.3, 2.4);
+  const aspect = clamp(window.innerWidth / Math.max(1, window.innerHeight - hudReserve()), 1.3, 2.4);
   setWorldSize(Math.round(WORLD_H * aspect), WORLD_H);
 }
 /** Set the battlefield size directly (online guests use the host's). */

@@ -49,6 +49,29 @@
     }
   });
 
+  // Drag on the battlefield to aim (the main control on touch screens; works with a mouse too):
+  // sideways turns the barrel the way you drag, up and down sets the power.
+  const DRAG_DEG = 0.25, DRAG_POW = 2; // per CSS px
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    if (!game.humanTurn || game.state !== 'aim' || UI.audioOpen) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    UI.commitEdits();
+    canvas.setPointerCapture(e.pointerId);
+    const t = game.current;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: t.angle, p: t.power, t };
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const t = drag.t;
+    if (!game.humanTurn || game.state !== 'aim' || game.current !== t) { drag = null; return; }
+    t.angle = clampAngle(Math.round(drag.a - (e.clientX - drag.x) * DRAG_DEG));
+    t.power = clamp(Math.round(drag.p - (e.clientY - drag.y) * DRAG_POW), 0, t.maxPower);
+  });
+  const endDrag = e => { if (drag && e.pointerId === drag.id) drag = null; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
   // Browsers only allow audio after a user gesture: wake it on the first one so the menu music can start.
   const wake = () => { Sound.init(); window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); };
   window.addEventListener('pointerdown', wake);
