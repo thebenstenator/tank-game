@@ -1,0 +1,10 @@
+{
+  "name": "Howitzer Hills",
+  "short_name": "Howitzer Hills",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#06070c",
+  "theme_color": "#06070c"
+}

@@ -45,7 +45,9 @@ const UI = {
     this.bindEdit('hud-power', 'power');
     this.bindOnline();
     this.bindAudio();
-    this.$('rotate-skip').onclick = () => document.body.classList.add('rotate-ok');
+    this.$('rotate-skip').onclick = e => { e.stopPropagation(); document.body.classList.add('rotate-ok'); };
+    // Tapping the rotate prompt tries to turn the screen for you (guests in online games start without a tap).
+    this.$('rotate').addEventListener('click', () => this.goLandscape());
     this.$('setup-fs').onclick = () => this.toggleFullscreen();
     const onFs = () => {
       const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -73,11 +75,46 @@ const UI = {
       if (!req) { this.toast('Full screen unavailable', 'This browser does not support it', 2000); return; }
       const p = req.call(el);
       if (p && p.then) {
-        p.then(() => { // on phones, hold the screen sideways while in full screen (Android only; others ignore it)
-          if (isCompact() && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
-        }, () => this.toast('Full screen was blocked', 'Try the button again', 2000));
+        p.then(() => this.lockLandscape(), () => this.toast('Full screen was blocked', 'Try the button again', 2000));
       }
     }
+  },
+
+  /** True on phones and tablets (touch first), where the game should run sideways. */
+  isHandheld() {
+    return window.matchMedia('(pointer: coarse)').matches && (isCompact() || Math.min(screen.width, screen.height) <= 820);
+  },
+
+  /** Hold the screen in landscape (Android, and installed web apps). Resolves either way. */
+  lockLandscape() {
+    const o = screen.orientation;
+    if (!o || !o.lock || !this.isHandheld()) return Promise.resolve(false);
+    return o.lock('landscape').then(() => true, () => false);
+  },
+
+  /**
+   * On phones, go full screen and turn sideways if the browser allows it. Must run inside a tap.
+   * Browsers only lock orientation in full screen (or as an installed app); iPhone Safari does
+   * neither, so the rotate prompt covers it. Resolves once the screen has had time to turn.
+   */
+  goLandscape() {
+    if (!this.isHandheld()) return Promise.resolve();
+    const d = document, el = d.documentElement;
+    const portrait = () => window.matchMedia('(orientation: portrait)').matches;
+    const settle = locked => locked && portrait()
+      ? new Promise(res => { // wait for the turn so the battlefield is sized for landscape
+          const done = () => { window.removeEventListener('resize', done); setTimeout(res, 60); };
+          window.addEventListener('resize', done);
+          setTimeout(done, 700);
+        })
+      : undefined;
+    const inFs = d.fullscreenElement || d.webkitFullscreenElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (inFs || !req) return this.lockLandscape().then(settle);
+    let p;
+    try { p = req.call(el, { navigationUI: 'hide' }); } catch (e) { p = null; }
+    if (!p || !p.then) return this.lockLandscape().then(settle);
+    return p.then(() => this.lockLandscape(), () => this.lockLandscape()).then(settle);
   },
 
   /** One-time tip on touch screens the first time it's your turn. */
@@ -158,6 +195,11 @@ const UI = {
 
   startGame() {
     Sound.init();
+    if (this.mode === 'host' && this.defs.length < 2) return;
+    this.goLandscape().then(() => this.beginGame());
+  },
+
+  beginGame() {
     const settings = this.readSettings();
     const defs = this.defs.map((d, i) => ({
       name: d.name.trim() || DEFAULT_NAMES[i],
@@ -178,6 +220,10 @@ const UI = {
   /** Weapon test range: you plus five targets that never shoot back. */
   startDev() {
     Sound.init();
+    this.goLandscape().then(() => this.beginDev());
+  },
+
+  beginDev() {
     const me = this.defs.find(d => d.type === 'human');
     const defs = [{ name: (me && me.name.trim()) || 'You', color: PLAYER_COLORS[0], ai: null, owner: null }];
     for (let i = 1; i < MAX_PLAYERS; i++) defs.push({ name: 'Target ' + i, color: PLAYER_COLORS[i], ai: 'dummy', owner: null });
