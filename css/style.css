@@ -423,6 +423,10 @@ select option { background: #151824; }
 .owned b { color: var(--text); }
 .card p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; flex: 1; }
 .card-foot { display: flex; justify-content: space-between; align-items: center; }
+.card-opt { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #8fe6ff; cursor: pointer; user-select: none; }
+.card-opt input { margin: 0; accent-color: #6ee3ff; }
+/* the shield card keeps the same height as the rest: its description gives up a line for the option */
+.card.has-opt p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
 .price { font-weight: 700; font-family: 'Chakra Petch', sans-serif; font-size: 16px; }
 .price small { color: var(--muted); font-family: Inter, sans-serif; font-weight: 500; font-size: 12px; }
 .shop-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 18px; gap: 16px; }

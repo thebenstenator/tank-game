@@ -181,7 +181,8 @@ class Game {
     this.players = defs.map((d, i) => new Tank(d, i, settings.money));
     if (dev) this.players[0].infinite = true;
     this.round = 0;
-    this.startRound();
+    if (settings.armoryFirst && !dev && settings.money > 0) UI.openArmory(this);
+    else this.startRound();
   }
 
   startRound() {
@@ -195,6 +196,8 @@ class Game {
       // a Gun Sight is used up at the start of a round and lasts all of it
       p.sight = (p.inventory.sight || 0) > 0;
       if (p.sight) p.inventory.sight--;
+      // a shield set to go up at the start of the round is raised before anyone fires
+      if (p.autoShield && (p.inventory.shield || 0) > 0) { p.inventory.shield--; p.shield = 100; }
     });
     this.placeTanks();
     this.order = this.dev ? [this.players[0]] : shuffle(this.players.slice());

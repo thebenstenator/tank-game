@@ -112,6 +112,7 @@ const Net = {
         if (tank && this.shopPending && this.shopPending.has(id)) {
           tank.money = Math.max(0, Math.min(tank.money, +m.money || 0)); // can only spend, never print money
           tank.inventory = this.cleanInventory(m.inventory);
+          tank.autoShield = !!m.autoShield;
           this.shopPending.delete(id);
           this.checkShops();
         }
@@ -201,10 +202,19 @@ const Net = {
     this.shopPending = new Set(['host', ...g.players.filter(p => p.owner && p.owner !== 'host' && this.conns.has(p.owner)).map(p => p.owner)]);
   },
 
+  /** Host: open the armory for everyone before round 1. */
+  armory(g) {
+    this.broadcast({
+      type: 'armory', settings: g.settings,
+      tanks: g.players.map(p => ({ name: p.name, color: p.color, ai: p.ai, owner: p.owner, money: p.money })),
+    });
+    this.shopPending = new Set(['host', ...g.players.filter(p => p.owner && p.owner !== 'host' && this.conns.has(p.owner)).map(p => p.owner)]);
+  },
+
   /** Called when this computer's player finishes shopping. */
   shopDone(t) {
     if (this.isClient) {
-      this.send({ type: 'shopDone', money: t ? t.money : 0, inventory: t ? t.inventory : {} });
+      this.send({ type: 'shopDone', money: t ? t.money : 0, inventory: t ? t.inventory : {}, autoShield: !!(t && t.autoShield) });
       this.hooks.waiting('Waiting for the other players to finish shopping…');
       return;
     }
@@ -275,6 +285,7 @@ const Net = {
     const g = this.game;
     switch (m.type) {
       case 'lobby': this.hooks.lobby(m); break;
+      case 'armory': if (Array.isArray(m.tanks) && m.settings) this.hooks.armory(m); break;
       case 'reject': this.hooks.error(m.reason || 'The host turned you away.'); this.leave(); break;
       case 'state':
       case 'roundEnd':

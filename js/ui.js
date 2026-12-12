@@ -55,7 +55,8 @@ const UI = {
       this.$('hud-fs').title = on ? 'Exit full screen (F)' : 'Full screen (F)';
       // On the menu, rebuild the backdrop so it fills the new screen shape. Mid-round the
       // battlefield keeps its size (letterboxed) and refits at the start of the next round.
-      if (this.game.state === 'setup') setTimeout(() => this.game.preview(), 50);
+      // (Checked after the wait: pressing Start goes full screen and then starts the match straight away.)
+      setTimeout(() => { if (this.game.state === 'setup' && !this.game.players.length) this.game.preview(); }, 50);
     };
     document.addEventListener('fullscreenchange', onFs);
     document.addEventListener('webkitfullscreenchange', onFs);
@@ -112,7 +113,7 @@ const UI = {
     const req = el.requestFullscreen || el.webkitRequestFullscreen;
     if (inFs || !req) return this.lockLandscape().then(settle);
     let p;
-    try { p = req.call(el, { navigationUI: 'hide' }); } catch (e) { p = null; }
+    try { p = req.call(el); } catch (e) { p = null; }
     if (!p || !p.then) return this.lockLandscape().then(settle);
     return p.then(() => this.lockLandscape(), () => this.lockLandscape()).then(settle);
   },
@@ -184,13 +185,14 @@ const UI = {
       wind: this.$('opt-wind').value,
       terrain: this.$('opt-terrain').value,
       windChange: this.$('opt-windchange').checked,
+      armoryFirst: this.$('opt-armory').checked,
     };
   },
 
   rulesSummary() {
     const s = this.readSettings();
     const label = id => { const el = this.$(id); const o = el.options && el.options[el.selectedIndex]; return o ? o.textContent : el.value; };
-    return `${s.rounds} round${s.rounds === 1 ? '' : 's'} · ${fmtMoney(s.money)} to start · ${label('opt-terrain')} terrain · ${label('opt-wind')} wind`;
+    return `${s.rounds} round${s.rounds === 1 ? '' : 's'} · ${fmtMoney(s.money)} to start · ${label('opt-terrain')} terrain · ${label('opt-wind')} wind${s.armoryFirst ? ' · armory first' : ''}`;
   },
 
   startGame() {
@@ -285,6 +287,13 @@ const UI = {
         this.showJoinLobby({ players: [], rules: '' }, code);
       },
       lobby: m => this.showJoinLobby(m),
+      armory: m => { // guests: the host opened the armory before round 1
+        const g = this.game;
+        g.settings = m.settings;
+        g.round = 0;
+        g.players = m.tanks.map((d, i) => new Tank(d, i, d.money));
+        this.openArmory(g);
+      },
       roundStarting: g => {
         ['setup', 'shop', 'roundover', 'netwait'].forEach(id => this.$(id).classList.add('hidden'));
         if (document.activeElement) document.activeElement.blur();
@@ -734,6 +743,13 @@ const UI = {
     next();
   },
 
+  /** Armory before round 1 (the "Visit the armory before round 1" rule). */
+  openArmory(game) {
+    ['setup', 'roundover', 'netwait'].forEach(id => this.$(id).classList.add('hidden'));
+    if (Net.isHost) Net.armory(game);
+    this.runShop(game, () => game.startRound());
+  },
+
   showShopFor(t, game, next) {
     this.$('shop').classList.remove('hidden');
     this.$('shop-eyebrow').textContent = `Armory · before round ${game.round + 1}`;
@@ -758,6 +774,17 @@ const UI = {
         const btn = card.querySelector('button');
         btn.disabled = t.money < e.price;
         btn.onclick = () => { if (buyItem(t, id)) { Sound.buy(); render(); } };
+        if (id === 'shield') {
+          const opt = document.createElement('label');
+          opt.className = 'card-opt';
+          opt.title = 'Uses one shield at the start of each round, before the first shot';
+          opt.innerHTML = '<input type="checkbox"><span>Raise at round start</span>';
+          const box = opt.querySelector('input');
+          box.checked = !!t.autoShield;
+          box.onchange = () => { t.autoShield = box.checked; };
+          card.querySelector('.card-foot').before(opt);
+          card.classList.add('has-opt');
+        }
         grid.appendChild(card);
       }
       this.paginateShop();
