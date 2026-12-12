@@ -69,9 +69,12 @@
     <div class="hud-corner glass">
       <button class="skip-btn hidden" data-act="skip" id="hud-skip" title="No humans left: fast-forward to the end of the round">Skip to end ⏭</button>
       <span id="hud-round">Round 1/5</span>
-      <button class="hbtn small" data-act="fullscreen" id="hud-fs" title="Full screen (F)">⛶</button>
-      <button class="hbtn small" data-act="audio" id="hud-mute" title="Audio settings (M mutes)">🔊</button>
-      <button class="hbtn small" data-act="menu" title="Quit to menu">☰</button>
+      <button class="hbtn small menu-btn" data-act="hudmenu" id="hud-menubtn" title="Menu" aria-haspopup="true" aria-expanded="false">☰</button>
+      <div class="hud-menu glass hidden" id="hud-menu" role="menu">
+        <button data-act="fullscreen" id="hud-fs" role="menuitem"><i>⛶</i><span id="hud-fs-label">Full screen</span><kbd>F</kbd></button>
+        <button data-act="audio" role="menuitem"><i id="hud-mute">🔊</i><span>Audio settings</span><kbd>M</kbd></button>
+        <button data-act="menu" role="menuitem"><i>✕</i><span>Quit to menu</span></button>
+      </div>
     </div>
     </div>
     <div class="hud-help">←/→ angle · ↑/↓ power · <b>Shift</b> = fine · PgUp/PgDn ±100 · Tab weapon · S shield · Space fire · F full screen · M mute · or drag the battlefield to aim</div>

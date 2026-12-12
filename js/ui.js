@@ -52,7 +52,7 @@ const UI = {
     const onFs = () => {
       const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
       this.$('setup-fs').textContent = on ? '⛶ Exit full screen' : '⛶ Full screen';
-      this.$('hud-fs').title = on ? 'Exit full screen (F)' : 'Full screen (F)';
+      this.$('hud-fs-label').textContent = on ? 'Exit full screen' : 'Full screen';
       // On the menu, rebuild the backdrop so it fills the new screen shape. Mid-round the
       // battlefield keeps its size (letterboxed) and refits at the start of the next round.
       // (Checked after the wait: pressing Start goes full screen and then starts the match straight away.)
@@ -436,11 +436,17 @@ const UI = {
       b.addEventListener('pointercancel', up);
       b.addEventListener('lostpointercapture', up);
     });
+    // One menu button holds full screen, audio and quit; tapping anywhere else closes it.
+    document.addEventListener('pointerdown', e => {
+      if (!e.target.closest('#hud-menu, #hud-menubtn')) this.hudMenu(false);
+    }, true);
     hud.querySelectorAll('[data-act]').forEach(b => {
       b.addEventListener('click', () => {
         this.commitEdits();
         const g = this.game;
+        if (b.closest('#hud-menu')) this.hudMenu(false);
         switch (b.dataset.act) {
+          case 'hudmenu': this.hudMenu(this.$('hud-menu').classList.contains('hidden')); break;
           case 'prev': g.cycleWeapon(-1); break;
           case 'next': g.cycleWeapon(1); break;
           case 'fire': if (g.humanTurn) g.fire(); break;
@@ -452,6 +458,12 @@ const UI = {
         }
       });
     });
+  },
+
+  hudMenu(open) {
+    this.$('hud-menu').classList.toggle('hidden', !open);
+    this.$('hud-menubtn').classList.toggle('active', open);
+    this.$('hud-menubtn').setAttribute('aria-expanded', String(open));
   },
 
   // ------------------------------------------------------------ typed angle / power

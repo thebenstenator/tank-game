@@ -320,6 +320,19 @@ select option { background: #151824; }
   color: var(--muted);
   font-weight: 600;
 }
+.hud-corner { position: relative; }
+.menu-btn.active { background: rgba(255, 255, 255, 0.16); }
+.hud-menu {
+  position: absolute; right: 0; bottom: calc(100% + 8px);
+  display: flex; flex-direction: column; min-width: 200px; padding: 6px; border-radius: 12px; gap: 2px;
+}
+.hud-menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px;
+  border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.hud-menu button:hover { background: rgba(255, 255, 255, 0.1); }
+.hud-menu i { font-style: normal; width: 20px; text-align: center; }
+.hud-menu kbd { margin-left: auto; font: 600 11px Inter, sans-serif; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
 .hud-help {
   position: absolute;
   bottom: 10px;
@@ -507,7 +520,7 @@ select option { background: #151824; }
   .toast-sub { font-size: 12px; }
   .banner { top: max(8px, env(safe-area-inset-top)); font-size: 13px; padding: 4px 12px; }
 
-  /* HUD: one short row with thumb-sized buttons; the menu buttons float in the top-right corner (always sky). */
+  /* HUD: one short row with thumb-sized buttons; the menu button sits at the end of it. */
   #hud .hud-strip {
     height: 54px; gap: 6px;
     padding: 0 max(6px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
@@ -528,10 +541,24 @@ select option { background: #151824; }
   .wind { font-size: 16px; min-width: 0; height: 36px; gap: 4px; }
   .hbtn.shield-btn { width: auto; min-width: 62px; height: 36px; padding: 0 6px; font-size: 13px; }
   .fire-btn { height: 40px; padding: 0 14px; font-size: 16px; border-radius: 10px; }
-  .hud-corner {
-    position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
-    padding: 4px; gap: 4px; border-radius: 10px;
-  }
-  .hud-corner .hbtn.small { width: 34px; height: 34px; padding: 0; }
+  .hud-corner { padding: 4px; gap: 4px; border-radius: 12px; }
+  .hud-corner .hbtn.small { width: 36px; height: 36px; padding: 0; font-size: 16px; }
+  .hud-menu kbd { display: none; }
   #hud-round { display: none; }
+}
+
+/* Narrow phones (iPhone SE and the like, sideways): squeeze the row so FIRE and the menu still fit. */
+@media (max-width: 640px) and (max-height: 520px) {
+  .hud-bar { gap: 5px; padding: 4px 5px; }
+  #hud .hud-strip { gap: 4px; }
+  .hbtn { width: 32px; height: 34px; }
+  .hud-val { font-size: 16px; min-width: 38px; }
+  #hud-angle { min-width: 52px; }
+  .power-bar { width: 42px; }
+  .weapon-box { width: 96px; padding: 0 6px; font-size: 12px; gap: 4px; }
+  .wind { font-size: 15px; }
+  .hbtn.shield-btn { min-width: 54px; padding: 0 4px; font-size: 12px; }
+  .fire-btn { padding: 0 10px; font-size: 15px; }
+  .hud-corner { padding: 3px; }
+  .hud-corner .hbtn.small { width: 34px; height: 34px; }
 }
