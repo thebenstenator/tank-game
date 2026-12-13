@@ -193,9 +193,8 @@ class Game {
     this.setTheme(theme, this.settings.terrain);
     this.players.forEach(p => {
       p.resetForRound();
-      // a Gun Sight is used up at the start of a round and lasts all of it
-      p.sight = (p.inventory.sight || 0) > 0;
-      if (p.sight) p.inventory.sight--;
+      // a Gun Sight is fitted at the start of a round and stays on until the tank is destroyed
+      if (!p.sight && (p.inventory.sight || 0) > 0) { p.sight = true; p.inventory.sight--; }
       // a shield set to go up at the start of the round is raised before anyone fires
       if (p.autoShield && (p.inventory.shield || 0) > 0) { p.inventory.shield--; p.shield = 100; }
     });
@@ -1014,6 +1013,7 @@ class Game {
     t.alive = false;
     t.health = 0;
     t.shield = 0;
+    t.sight = false; // the Gun Sight goes down with the tank
     const k = t.lastHitBy;
     if (k && k !== t) { k.kills++; k.money += 3000; }
     // Collateral damage from the death blast is credited to whoever caused it.

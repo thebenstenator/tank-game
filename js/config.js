@@ -73,7 +73,7 @@ const CLOD = { id: 'clod', name: 'Dirt clod', radius: 17, damage: 0, color: '#b8
 const ITEMS = {
   shield:    { name: 'Shield',    price: 3500, bundle: 1, color: '#6fe3ff', desc: 'Soaks up 100 damage, then breaks. Raise it on your turn with S or the 🛡️ button.' },
   parachute: { name: 'Parachute', price: 1200, bundle: 2, color: '#f2f2f2', desc: 'Opens automatically when you take a real fall, so no fall damage. Uses one per fall.' },
-  sight:     { name: 'Gun Sight', price: 4000, bundle: 1, color: '#9fe8ff', desc: 'Tank upgrade that lasts one round. Your aim line traces the first stretch of the shell\'s curve, wind included.' },
+  sight:     { name: 'Gun Sight', price: 4000, bundle: 1, color: '#9fe8ff', desc: 'Tank upgrade that lasts until your tank is destroyed. Your aim line traces the first stretch of the shell\'s curve, wind included.' },
 };
 
 // How a destroyed tank goes out. Any weapon can cause any death; weight = how often.

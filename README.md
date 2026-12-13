@@ -46,7 +46,7 @@ The HUD along the bottom has buttons for all of these. Once every human is knock
 - Range scales with power (500 goes about half as far as 1000), and full power carries about 1.6 field widths on flat ground.
 - Damage lowers max power (500 + health × 5), so wounded tanks shoot shorter but can still fight back.
 - Terrain is destructible. A fresh hole holds for a moment before the loose dirt above it starts to fall. Tanks that fall take damage unless they have a parachute.
-- Gun Sight (shop upgrade): used up at the start of a round, and for that round your aim line traces the first part of the shell's curve, wind included.
+- Gun Sight (shop upgrade): fitted at the start of a round and kept until your tank is destroyed (survive the round and it carries over). While fitted, your aim line traces the first part of the shell's curve, wind included.
 - Wind is a setting: None, Light (up to 15), Moderate (30, default), Strong (50) or Gale (75). Around 20 you have to aim for it; 60+ is chaos. It can drift between turns.
 - Terrain style is a setting: Gentle, Hilly, Mountainous, Wild (default — jagged peaks near the ceiling, pits near the floor) or Random per round.
 - Weapons: Baby Missile (free), Missile, Baby Nuke, Nuke (huge blast and a mushroom cloud), MIRV, Funky Bomb, Napalm (burning fuel that sticks where it lands and spreads), Leapfrog, Roller, Burrower (tunnels in a straight line and blows up under the first enemy it passes), Laser (straight beam through terrain that crosses the whole screen and hits every tank in its path), plus utilities: Dirt Ball, Dirt Fountain (erupts a spray of dirt clods into the air) and Excavator (clears dirt).
